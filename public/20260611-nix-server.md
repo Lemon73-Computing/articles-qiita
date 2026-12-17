@@ -157,7 +157,9 @@ SD カードを Raspberry Pi に入れ、電源を差し込むと自動起動し
 
 SSH 接続して、メインパソコンの方から設定を行います。(直接操作する場合は、この手順は不要です)
 
-まずは、パスワード設定と、IP 確認を行います。
+まずは、パスワード設定と IP アドレスの確認を行います。
+
+New password と Retype new password で、パスワードを入力します。
 
 ```sh
 # Raspberry Pi 側
@@ -167,7 +169,7 @@ passwd
 # passwd: password updated successfully
 ```
 
-New password と Retype new password で、パスワードを入力します。
+次に IP アドレスの確認を行います。
 
 ```sh
 # Raspberry Pi 側
@@ -194,7 +196,7 @@ ip add s
 #        valid_lft forever preferred_lft forever
 ```
 
-IP は、今回は、`wlan0` が、`192.168.11.22/24` となっているので、その値を覚えておきます。
+IP は、今回は、`enu1u1u1` (有線接続) が、`192.168.11.22/24` となっているので、その値を覚えておきます。
 
 次に、メインパソコン側で SSH 接続を行います。
 
@@ -238,10 +240,10 @@ ls /etc/nixos/
 
 私のデフォルトの IP 設定は `192.168.11.22` だったので、上3桁はそのまま使います。
 
-アドレス設定の下1桁は、DHCP であまり利用されていない、100番以降の番号がいいようです。今回は `234` にしました。接続対象は `wlan0` だったので、それの `ipv4` 設定を指定しています。
+アドレス設定の下1桁は、DHCP であまり利用されていない、100番以降の番号がいいようです。今回は `234` にしました。接続対象は `enu1u1u1` だったので、それの `ipv4` 設定を指定しています。
 
 ```nix
-networking.interfaces.wlan0.ipv4.addresses = [{
+networking.interfaces.enu1u1u1.ipv4.addresses = [{
     address = "192.168.11.234";
     prefixLength = 24;
   }];
@@ -400,8 +402,8 @@ networking.nameservers = [ "192.168.11.1" ];
       ./hardware-configuration.nix
     ];
 
-  # カーネルパッケージ。カメラ操作などで必要かも? (ただ、今後廃止予定のようなので、それぞれご確認ください)
-  boot.kernelPackages = pkgs.linuxKernel.packages.linux_rpi3;
+  # カーネルパッケージ。カメラ操作などで必要かも? (今回の用途では不要なので、入れてません。パッケージ自体も廃止予定のようなので、別の方法のほうがいいかも?)
+  # boot.kernelPackages = pkgs.linuxKernel.packages.linux_rpi3;
   # Use the extlinux boot loader. (NixOS wants to enable GRUB by default)
   boot.loader.grub.enable = false;
   # Enables the generation of /boot/extlinux/extlinux.conf
@@ -413,14 +415,15 @@ networking.nameservers = [ "192.168.11.1" ];
 
   networking.hostName = "lena"; # Define your hostname.
   # 固定IP
-  networking.interfaces.wlan0.ipv4.addresses = [{
+  networking.interfaces.enu1u1u1.ipv4.addresses = [{
     address = "192.168.11.234";
     prefixLength = 24;
   }];
 
   # 固定IP
   networking.defaultGateway = "192.168.11.1";
-  networking.nameservers = [ "192.168.11.1" ];
+  networking.nameservers = [ "1.1.1.1" ];
+  # networking.nameservers = [ "192.168.11.1" ];
   networking.hosts = {
     "127.0.0.1" = [ "localhost" "localhost.localdomain" ];
     "192.168.11.234" = [ "lena" "lena.local" ];
@@ -500,6 +503,12 @@ networking.nameservers = [ "192.168.11.1" ];
     options = "--delete-order-than 7d";
   };
 
+  # スワップを設定 (メモリ不足)
+  swapDevices = [{
+    device = "/var/lib/swapfile";
+    size = 2 * 1024; # 2 GB
+  }];
+
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
   # programs.mtr.enable = true;
@@ -555,18 +564,23 @@ networking.nameservers = [ "192.168.11.1" ];
 sudo nixos-rebuild switch
 ```
 
-を入力します。すると、以下のような表示が続きます。
+を入力します。[^lack-ram]すると、以下のような表示が続きます。
+
+[^lack-ram]: メモリ不足でクラッシュするので、今回は スワップを 2GB 設定 (コマンドで設定→ Nix ファイルで永続化) と、`-j 1` で並列実行数を絞りました
 
 ```sh
 # building the system configuration...
-# evaluation warning: linux-rpi series will be removed in a future release. Please change to use nixos-hardware.
-# evaluation warning: linux-rpi series will be removed in a future release. Please change to use nixos-hardware.
-# these 131 derivations will be built:
+# these 125 derivations will be built:
 #   /nix/store/pnz2pq6a0qhrwlg32p6hnbdsb8rkjkin-unit-script-network-local-commands-start.drv
 #   /nix/store/0d21jqbfz0dfc6fzbfbz6xk9aw4llfdw-unit-network-local-commands.service.drv
-#   /nix/store/16fhgg2b7dkldb1914r1vkdh7dkzhc95-etc-systemd-system.conf.drv
+#   /nix/store/0nr1l4fl6f6w4yylabhfrng8n67zxx3f-initrd-passwd.drv
+#   /nix/store/dngjmlapi5n0xgm549siaz49lyck584h-nuke-refs.drv
+#   /nix/store/7fwf8cdnhkjllzvx2djmi93pvsifsa2a-builder.pl.drv
 # ...
+# Done. The new configuration is /nix/store/0ylga7mwfrm9y7lbh8j3ws00nj8vyfl0-nixos-system-lena-26.11pre1008282.331800de5053
 ```
+
+最後に `Done.` とでてきたら成功です。
 
 ### パスワードの設定
 
@@ -580,13 +594,29 @@ exit
 ```sh
 # Raspberry Pi 側
 logout
+```
 
+```sh
+# Raspberry Pi 側
+<コンピュータ名> login: root
+# root にパスワードなしで入れるため、パスワード設定をする
+passwd
 
+# configulation.nix で設定したユーザーの方にもパスワードを設定する
+passwd <ユーザー名>
+
+# 再起動
+reboot
 ```
 
 ### メイン PC から SSH 接続する
 
-
+```sh
+# メインパソコン側
+ssh <ユーザー名>@<IP アドレス>
+# 今回は:
+# ssh lena@192.168.11.234
+```
 
 ## 感想
 

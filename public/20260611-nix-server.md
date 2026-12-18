@@ -16,7 +16,7 @@ ignorePublish: false
 
 [Raspberry Pi Advent Calendar 2026](https://qiita.com/advent-calendar/2026/raspberrypi) 5日目の記事です。
 
-(元々6月に作り始めた記事かつ、アドベントカレンダーも2日ほど遅刻しました…。すいません!!)
+(元々6月に作り始めた記事かつ、アドベントカレンダーも15日も遅刻しました…。すいません!!)
 
 ## TL;DR
 
@@ -151,11 +151,9 @@ SD カードを Raspberry Pi に入れ、電源を差し込むと自動起動し
 
 ## 設定してみる
 
-(今回はお試しなので、IP アドレスの固定を行っていませんが、実際にサーバーとして用いる場合は行うことを強く推奨します)
-
 ### (任意) SSH 接続する
 
-SSH 接続して、メインパソコンの方から設定を行います。(直接操作する場合は、この手順は不要です)
+SSH 接続して、メインパソコンの方から設定を行います。(初期設定のみ直接操作する場合は、この手順は不要です)
 
 まずは、パスワード設定と IP アドレスの確認を行います。
 
@@ -175,39 +173,26 @@ passwd
 # Raspberry Pi 側
 ip add s
 # 1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
-#     link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
-#     inet 127.0.0.1/8 scope host lo
-#        valid_lft forever preferred_lft forever
-#     inet6 ::1/128 scope host noprefixroute
-#        valid_lft forever preferred_lft forever
+#     <略>
 # 2: wlan0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN group default qlen 1000
-#     link/ether aa:3e:a5:0b:cf:76 brd ff:ff:ff:ff:ff:ff permaddr b8:27:eb:a5:df:1c
-#     altname wlxb827eba5df1c
+#     <略>
 # 3: enu1u1u1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
-#     link/ether b8:27:eb:f0:8a:49 brd ff:ff:ff:ff:ff:ff
-#     altname enxb827ebf08a49
+#     <前略>
 #     inet 192.168.11.22/24 brd 192.168.11.255 scope global dynamic noprefixroute enu1u1u1
-#        valid_lft 167337sec preferred_lft 167337sec
-#     inet6 2408:212:8064:d800:cde2:1cad:820b:848f/64 scope global temporary dynamic
-#        valid_lft 7200sec preferred_lft 3600sec
-#     inet6 2408:212:8064:d800:d459:c72e:51a5:26a3/64 scope global dynamic mngtmpaddr noprefixroute
-#        valid_lft 7200sec preferred_lft 3600sec
-#     inet6 fe80::15c6:3ed8:18c8:f856/64 scope link noprefixroute
-#        valid_lft forever preferred_lft forever
+#     <後略>
 ```
 
 IP は、今回は、`enu1u1u1` (有線接続) が、`192.168.11.22/24` となっているので、その値を覚えておきます。
 
 次に、メインパソコン側で SSH 接続を行います。
 
+はじめに、先程記録した `192.168.11.22` とデフォルトのユーザー名 `nixos` に対して接続します。パスワードは、先程設定したパスワードを入力してください。
+
 ```sh
 # メインパソコン側
 ssh nixos@192.168.11.22
 # (nixos@192.168.11.22) Password:
-# Last login: <曜日> <月>  <日> <時間> <年> from 192.168.11.7
 ```
-
-今回は、先程記録した `192.168.11.22` とデフォルトのユーザー名 `nixos` に対して接続します。パスワードは、先程設定したパスワードを入力してください。
 
 ### 設定用 Nix ファイルを作成
 
@@ -249,10 +234,13 @@ networking.interfaces.enu1u1u1.ipv4.addresses = [{
   }];
 ```
 
-ゲートウェイや DNS サーバーは、ルーターを指定しました。ルーターは先程の上3桁 + `1` のことが多いようです。(違うこともあるので、コマンドなどで調べると確実です)
+デフォルトのゲートウェイはルーターを指定しました。ルーターは先程の上3桁 + `1` のことが多いようです。(違うこともあるので、コマンドなどで調べると確実です)
 
 ```nix
-networking.nameservers = [ "192.168.11.1" ];
+networking.defaultGateway = "192.168.11.1";
+
+# DNS は、Cloudflare を指定 (ルーターに合わせてもよいが、私の場合は上手くいかなかったので、こちらを指定しました)
+networking.nameservers = [ "1.1.1.1" ];
 ```
 
 その他も日本語設定など、色々と設定しています。
@@ -622,7 +610,7 @@ ssh <ユーザー名>@<IP アドレス>
 
 今回のサーバー構築を通して、Nix の概念や使い方について理解を進めることができたと感じます。
 
-実際に試してみた感想としては、やはり Raspberry Pi 3 ではスペック (主にメモリ、CPU も?) 的に厳しいかな、と感じました。Nix は環境の再構築 (`switch`) の際にかなり処理をする印象で、環境をちょくちょく変更する (パッケージの追加などを頻繁に行う) 場面での利用は難しいと感じました。[^ex-build]Raspberry Pi 3 より新しい機種である、4 や 5 は業務用パソコン並みの性能があるグレードもあるので、そちらでは問題なく動くかもしれません。(未検証)
+実際に試してみた感想としては、やはり Raspberry Pi 3 ではスペック (主にメモリ、CPU も?) 的に厳しいかな、と感じました。Nix は環境の再構築 (`switch`) の際にかなり処理をする印象で、環境をちょくちょく変更する (パッケージの追加などを頻繁に行う) 場面での利用は難しいと感じました。[^ex-build]Raspberry Pi 3 より新しい機種である、4 や 5 は少し昔のノートパソコン並みの性能があるグレードもあるので、そちらでは問題なく動くかもしれません。(未検証)
 
 [^ex-build]: ビルドを外部のコンピュータにして貰う方法もあるようですが、単独で動いてほしいので、今回の用途としては微妙かと思っています
 
@@ -640,24 +628,30 @@ ssh <ユーザー名>@<IP アドレス>
 - API サーバー
 - 家庭内 DNS サーバー
 
-が、使用しているハードウェア (Raspberry Pi 3) のスペック的にできることは少ないかもしれません。(`sudo nixos-rebuild switch` 処理ですらやや重い)
+が、使用しているハードウェア (Raspberry Pi 3) のスペック的にできることは少ないかもしれません。
 
 厳しそうだったら、別のパソコンに変えてみたいと思います。[^alt-pc]
 
 [^alt-pc]: 別のパソコンに移行するのも、再現可能性があるので、楽にできそうですね。または、WSL で試してみてもいいかも知れません。
 
-また、VPN を通して外部からのアクセスを可能にしたいと考えています。セキュリティー的に難しそうですが、試してみたいですね。
+また、VPN を通して外部からのアクセスを可能にしたいと考えています。セキュリティー的に難しそうですが、試してみたいですね。[^cloudflare-dns]
+
+[^cloudflare-dns]: Cloudflare の何かのサービスを利用すると、比較的容易にできると聞きました。これも試してみたいです。
 
 ## 参考
 
 ### 記事の参考
 
+特に設定のパートにて強く参考にさせていただきました。こちらの記事を見てもらうと、私の記事で端折っている部分についてもよく分かると思います。
+
 - https://debslink.hatenadiary.jp/entry/20260117/1768615582
 
+<!--
 ### 役に立ちそう
 
 - https://mtlynch.io/nixos-pi4/
+-->
 
-#### 前作
+### (前作)
 
 - https://zenn.dev/lemon73/scraps/421ae9ce9f2241

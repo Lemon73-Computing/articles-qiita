@@ -6,8 +6,8 @@ tags:
   - RaspberryPi
   - サーバー
   - 開発環境
-private: true
-updated_at: '2026-12-19T02:11:00+09:00'
+private: false
+updated_at: '2026-12-19T02:14:21+09:00'
 id: 7e6f7df77ee7e1c962d1
 organization_url_name: null
 slide: false

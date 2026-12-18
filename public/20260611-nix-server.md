@@ -1,17 +1,19 @@
 ---
 title: '[NixOS] Raspberry Pi で再現可能なサーバーを作ってみたい'
 tags:
-  - 'Nix'
-  - 'NixOS'
-  - 'RaspberryPi'
-  - 'サーバー'
-  - '開発環境'
+  - nix
+  - NixOS
+  - RaspberryPi
+  - サーバー
+  - 開発環境
 private: true
-updated_at: ''
-id: null
+updated_at: '2026-12-19T02:11:00+09:00'
+id: 7e6f7df77ee7e1c962d1
 organization_url_name: null
 slide: false
 ignorePublish: false
+posting_campaign_uuid: null
+agreed_posting_campaign_term: false
 ---
 
 [Raspberry Pi Advent Calendar 2026](https://qiita.com/advent-calendar/2026/raspberrypi) 5日目の記事です。
